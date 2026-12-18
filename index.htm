@@ -354,6 +354,7 @@
       function sabotage() {
         if (overlay.style.display !== "none" || paused || !lander?.alive || lander.landed || boostFrames) return;
         const speed = 3.5 * H / 540;
+        lander.fuel *= 0.5;
         lander.vx += Math.sin(lander.angle) * speed;
         lander.vy -= Math.cos(lander.angle) * speed;
         boostFrames = 24;

@@ -125,7 +125,7 @@
 
       function handleInput() {
         window.addEventListener("keydown", (e) => {
-          if (["ArrowLeft", "ArrowRight", "Space", "Escape", "KeyR", "KeyM"].includes(e.code)) e.preventDefault();
+          if (["ArrowLeft", "ArrowRight", "Space", "Escape", "KeyR", "KeyM", "KeyB"].includes(e.code)) e.preventDefault();
           keys.add(e.code);
           if (e.code === "KeyB" && !e.repeat) sabotage();
           if (e.code === "KeyM" && !e.repeat) launchMissile();
@@ -396,42 +396,61 @@
 
       // --- Drawing
       function clear() {
-        const sky=ctx.createLinearGradient(0,0,0,H);
-        sky.addColorStop(0,"#020510");sky.addColorStop(1,"#20283a");
-        ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-        for(let i=0;i<150;i++){const x=((i*137.508)%1000)/1000*W,y=((i*83.17)%1000)/1000*H*.8;ctx.fillStyle=i%9===0?"#dcecff":"#71819b";ctx.fillRect(x,y,i%9===0?2:1,i%9===0?2:1);}
-        for(let layer=0;layer<2;layer++){ctx.fillStyle=layer?"#333b49":"#222a3a";ctx.beginPath();ctx.moveTo(0,H);for(let i=0;i<=40;i++){const x=i/40*W,y=H*(.57+layer*.09+.06*Math.sin(i*1.7+layer)+.07*Math.cos(i*.61+layer));ctx.lineTo(x,y);}ctx.lineTo(W,H);ctx.fill();}
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, W, H);
       }
 
       function drawTerrain() {
-        if(!terrain.length)return;
-        const depth=Math.min(55,H*.085);
-        ctx.save();ctx.shadowBlur=0;
-        for(let i=0;i<terrain.length-1;i++){
-          const a=terrain[i],b=terrain[i+1],x=a.xf*W,y=a.yf*H,X=b.xf*W,Y=b.yf*H;
-          const shade=Math.round(clamp(128+(Y-y)*2,65,190));
-          ctx.fillStyle="rgb("+shade+","+shade+","+(shade+8)+")";
-          ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.lineTo(X+depth*.6,Y-depth);ctx.lineTo(x+depth*.6,y-depth);ctx.closePath();ctx.fill();
-        }
-        const rock=ctx.createLinearGradient(0,H*.35,0,H);rock.addColorStop(0,"#777b83");rock.addColorStop(1,"#22252e");
-        ctx.fillStyle=rock;ctx.beginPath();ctx.moveTo(0,H);
-        for(const p of terrain)ctx.lineTo(p.xf*W,p.yf*H);
-        ctx.lineTo(W,H);ctx.closePath();ctx.fill();
-        ctx.strokeStyle="#d4d9df";ctx.lineWidth=1.5;ctx.beginPath();
-        terrain.forEach((p,i)=>i?ctx.lineTo(p.xf*W,p.yf*H):ctx.moveTo(p.xf*W,p.yf*H));ctx.stroke();
-        for(let i=0;i<terrain.length-1;i++){const a=terrain[i],b=terrain[i+1];if(Math.abs(a.yf-b.yf)<.000001){ctx.strokeStyle="#85efbc";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.xf*W,a.yf*H);ctx.lineTo(b.xf*W,b.yf*H);ctx.stroke();}}
-        ctx.restore();
+        if (!terrain.length) return;
+        ctx.strokeStyle = GREEN;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = GREEN;
+        ctx.beginPath();
+        ctx.moveTo(terrain[0].xf * W, terrain[0].yf * H);
+        for (let i = 1; i < terrain.length; i++) ctx.lineTo(terrain[i].xf * W, terrain[i].yf * H);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = DIM;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (const p of terrain) ctx.lineTo(p.xf * W, p.yf * H);
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
       }
 
       function drawLander() {
-        if(!lander.alive)return;
-        ctx.save();ctx.translate(lander.x,lander.y);ctx.rotate(lander.angle);ctx.shadowBlur=0;
-        const thrust=(keys.has("Space")||touchThrust>0)&&lander.fuel>0&&!lander.landed&&!paused;
-        if(thrust){const flame=ctx.createLinearGradient(0,9,0,38);flame.addColorStop(0,"#ffffff");flame.addColorStop(.3,"#8adfff");flame.addColorStop(.7,"#ff9b43");flame.addColorStop(1,"#ff9b4300");ctx.fillStyle=flame;ctx.beginPath();ctx.moveTo(-5,9);ctx.lineTo(5,9);ctx.lineTo(rand(-3,3),rand(29,40));ctx.closePath();ctx.fill();}
-        ctx.strokeStyle="#c6ccd5";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(-16,16);ctx.lineTo(-11,16);ctx.moveTo(7,7);ctx.lineTo(16,16);ctx.lineTo(11,16);ctx.stroke();
-        const metal=ctx.createLinearGradient(-12,-10,12,12);metal.addColorStop(0,"#f6f8ff");metal.addColorStop(.45,"#aeb9ca");metal.addColorStop(1,"#404959");ctx.fillStyle=metal;ctx.beginPath();ctx.moveTo(-6,-11);ctx.lineTo(6,-11);ctx.lineTo(11,-2);ctx.lineTo(9,9);ctx.lineTo(-9,9);ctx.lineTo(-11,-2);ctx.closePath();ctx.fill();ctx.strokeStyle="#dde4ee";ctx.lineWidth=1;ctx.stroke();
-        ctx.fillStyle="#344d68";ctx.fillRect(-5,-7,10,6);ctx.fillStyle="#a4eaff";ctx.fillRect(-4,-6,4,2);
-        ctx.fillStyle="#b99a54";ctx.fillRect(-8,3,16,5);ctx.fillStyle="#555d68";ctx.fillRect(-4,9,8,3);
+        if (!lander.alive) return;
+        ctx.save();
+        ctx.translate(lander.x, lander.y);
+        ctx.rotate(lander.angle);
+        ctx.strokeStyle = GREEN;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = GREEN;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(10, 10);
+        ctx.lineTo(-10, 10);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-8, 8); ctx.lineTo(-16, 16);
+        ctx.moveTo(8, 8); ctx.lineTo(16, 16);
+        ctx.moveTo(-4, 2); ctx.lineTo(4, 2);
+        ctx.stroke();
+        const thrust = (keys.has("Space") || touchThrust > 0) && lander.fuel > 0 && !lander.landed && !paused;
+        if (thrust || boostFrames > 0) {
+          ctx.strokeStyle = boostFrames > 0 ? "#ff9966" : "#B6FFB6";
+          ctx.shadowColor = ctx.strokeStyle;
+          ctx.shadowBlur = 20;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 10);
+          ctx.lineTo(rand(-4, 4), (boostFrames > 0 ? 65 : 28) + rand(0, 8));
+          ctx.stroke();
+        }
         ctx.restore();
       }
 

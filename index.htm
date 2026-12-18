@@ -73,6 +73,7 @@
       background: #7CFF7C;
       color: #000;
     }
+  #missileBtn { position: fixed; right: 16px; bottom: 76px; z-index: 5; background: #001900; color: #7CFF7C; border: 2px solid #7CFF7C; padding: 14px; font: bold 14px monospace; touch-action: manipulation; cursor: pointer; } #missileBtn:disabled { opacity: .4; }
   </style>
 </head>
 
@@ -83,7 +84,8 @@
     <button id="startBtn">START MISSION</button>
   </div>
   <canvas id="c"></canvas>
-  <div id="hint" class="hint">←/→ rotate • SPACE thrust • R retry • ESC pause</div>
+  <button id="missileBtn" type="button" disabled>▼ MISSILE (M)</button>
+  <div id="hint" class="hint">←/→ rotate • SPACE thrust • R retry • M missile • ESC pause</div>
 
   <script>
     (() => {
@@ -96,6 +98,8 @@
       let lander = null;
       let message = null;
       let paused = false;
+      let missile = null, blast = null;
+      const missileBtn = document.getElementById("missileBtn");
       let shards = []; // {x,y,vx,vy,ang,spin,len,ttl}
 
       // --- Resize (responsive)
@@ -117,8 +121,9 @@
 
       function handleInput() {
         window.addEventListener("keydown", (e) => {
-          if (["ArrowLeft", "ArrowRight", "Space", "Escape", "KeyR"].includes(e.code)) e.preventDefault();
+          if (["ArrowLeft", "ArrowRight", "Space", "Escape", "KeyR", "KeyM"].includes(e.code)) e.preventDefault();
           keys.add(e.code);
+          if (e.code === "KeyM" && !e.repeat) launchMissile();
           if (e.code === "Escape") paused = !paused;
           if (e.code === "KeyR") startNewLevel();
         });
@@ -127,12 +132,12 @@
         const hint = document.getElementById("hint");
         const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
         if (isTouch) {
-          hint.innerHTML = "TILT to rotate • TOUCH to thrust • TAP to retry";
+          hint.innerHTML = "TILT to rotate • TOUCH to thrust • MISSILE to flatten • TAP to retry";
         }
 
         // Touch controls
         window.addEventListener("touchstart", (e) => {
-          if (e.target === startBtn) return;
+          if (e.target === startBtn || e.target === missileBtn) return;
           e.preventDefault();
           if (lander && lander.alive && !lander.landed) touchThrust = 1;
           if (message) startNewLevel();
@@ -142,7 +147,7 @@
         });
         // Mouse for desktop test of touch logic
         window.addEventListener("mousedown", (e) => {
-          if (e.target === startBtn) return;
+          if (e.target === startBtn || e.target === missileBtn) return;
           if (lander && lander.alive && !lander.landed) touchThrust = 1;
           if (message) startNewLevel();
         });
@@ -164,6 +169,7 @@
       // iOS Permission Request
       const startBtn = document.getElementById("startBtn");
       const overlay = document.getElementById("overlay");
+      missileBtn.addEventListener("click", launchMissile);
       startBtn.addEventListener("click", () => {
         if (typeof DeviceOrientationEvent.requestPermission === 'function') {
           DeviceOrientationEvent.requestPermission()
@@ -290,6 +296,7 @@
       }
 
       function startNewLevel() {
+        missile = null; blast = null;
         terrain = generateTerrain();
         resetLander();
         shards = [];
@@ -336,6 +343,42 @@
             ttl: EXPLODE_TTL + (Math.random() * 40 | 0)
           });
         }
+      }
+
+      function launchMissile() {
+        if (overlay.style.display !== "none" || paused || missile || !lander?.alive || lander.landed) return;
+        missile = { x: lander.x, y: lander.y + 17 };
+      }
+      function updateMissile() {
+        if (blast && --blast.ttl <= 0) blast = null;
+        if (!missile) return;
+        missile.y += Math.max(3, H / 150);
+        if (missile.y < getTerrainY(terrain, missile.x)) return;
+        const step = W / (terrain.length - 1);
+        const radius = Math.max(26, step * 3);
+        const center = clamp(Math.round(missile.x / step), 0, terrain.length - 1);
+        const n = Math.ceil(radius / step);
+        const lo = Math.max(0, center - n), hi = Math.min(terrain.length - 1, center + n);
+        const target = Math.max(...terrain.slice(lo, hi + 1).map(p => p.yf));
+        for (let i = lo; i <= hi; i++) terrain[i].yf = target;
+        blast = { x: missile.x, y: target * H, ttl: 30 };
+        missile = null;
+      }
+      function drawMissile() {
+        ctx.save();
+        ctx.strokeStyle = "#ffcf70"; ctx.shadowColor = "#ffcf70"; ctx.shadowBlur = 10;
+        ctx.lineWidth = 2;
+        if (missile) {
+          ctx.beginPath(); ctx.moveTo(missile.x, missile.y + 5);
+          ctx.lineTo(missile.x - 3, missile.y - 3); ctx.lineTo(missile.x + 3, missile.y - 3);
+          ctx.closePath(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(missile.x, missile.y - 4); ctx.lineTo(missile.x, missile.y - 12); ctx.stroke();
+        }
+        if (blast) {
+          ctx.globalAlpha = blast.ttl / 30;
+          ctx.beginPath(); ctx.arc(blast.x, blast.y, 4 + (30 - blast.ttl) * 1.5, Math.PI, 2 * Math.PI); ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // --- Drawing
@@ -547,7 +590,9 @@
 
       // --- Update
       function update() {
+        missileBtn.disabled = overlay.style.display !== "none" || paused || !!missile || !lander?.alive || lander.landed;
         if (paused || !lander) return;
+        updateMissile();
 
         // Update shards even when dead
         if (shards.length) {
@@ -607,6 +652,7 @@
         ctx.imageSmoothingEnabled = false;
         clear();
         drawTerrain();
+        drawMissile();
         drawShards();
         if (lander) drawLander();
         if (lander) drawHUD();

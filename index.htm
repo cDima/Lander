@@ -101,6 +101,7 @@
       let message = null;
       let paused = false;
       let boostFrames = 0;
+      let sabotageCount = 0;
       const sabotageBtn = document.getElementById("sabotageBtn");
       let missile = null, blast = null;
       const missileBtn = document.getElementById("missileBtn");
@@ -302,7 +303,7 @@
       }
 
       function startNewLevel() {
-        missile = null; blast = null; boostFrames = 0;
+        missile = null; blast = null; boostFrames = 0; sabotageCount = 0;
         terrain = generateTerrain();
         resetLander();
         shards = [];
@@ -355,6 +356,7 @@
         if (overlay.style.display !== "none" || paused || !lander?.alive || lander.landed || boostFrames) return;
         const speed = 3.5 * H / 540;
         lander.fuel *= 0.5;
+        sabotageCount++;
         lander.vx += Math.sin(lander.angle) * speed;
         lander.vy -= Math.cos(lander.angle) * speed;
         boostFrames = 24;
@@ -541,7 +543,8 @@
         const nextY = wrapText(message.text, W / 2, H * 0.32, W - padding * 2, titleSize * 1.4);
 
         ctx.font = `${subSize}px ui-monospace, monospace`;
-        wrapText(message.sub, W / 2, nextY + 10, W - padding * 2, subSize * 1.4);
+        const statsY = wrapText(`Sabotage used: ${sabotageCount} ${sabotageCount === 1 ? 'time' : 'times'}`, W / 2, nextY + 10, W - padding * 2, subSize * 1.4);
+        wrapText(message.sub, W / 2, statsY + 10, W - padding * 2, subSize * 1.4);
         ctx.textAlign = "start";
       }
 

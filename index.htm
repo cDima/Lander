@@ -552,20 +552,13 @@
       function breakTerrain(x, y, vx, vy) {
         const speed = Math.hypot(vx, vy) / Math.max(0.1, H / 540);
         const step = W / (terrain.length - 1);
-        const radius = Math.max(step * 4, Math.min(W * 0.22, 25 + speed * 14));
-        const depth = Math.min(H * 0.28, 20 + speed * 15);
+        const radius = Math.max(step * 2, Math.min(W * 0.09, 10 + speed * 5));
+        const depth = Math.min(H * 0.09, 7 + speed * 5);
         for (const p of terrain) {
           const d = Math.abs(p.xf * W - x) / radius;
           if (d >= 1) continue;
           const cut = depth * Math.pow(1 - d * d, 1.4) * rand(0.85, 1.15);
           p.yf = Math.min(0.98, p.yf + cut / H);
-        }
-        for (let i = 0; i < 24; i++) {
-          const dx = rand(-radius * 0.7, radius * 0.7);
-          shards.push({x: clamp(x + dx, 0, W), y: y + rand(-5, 5),
-            vx: dx / radius * rand(1, 4), vy: -rand(1, 5),
-            ang: rand(0, Math.PI * 2), spin: rand(-0.15, 0.15),
-            len: rand(3, 10), ttl: 80 + Math.floor(rand(0, 70))});
         }
       }
 

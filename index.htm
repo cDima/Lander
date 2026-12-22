@@ -374,7 +374,7 @@
         const cols = 8, rows = 4, cell = width / cols;
         const left = x - width / 2;
         const base = Math.min(...Array.from({length: cols}, (_, i) => getTerrainY(terrain, left + (i + 0.5) * cell)));
-        return {left, base, cell, cols, rows, cells: Array.from({length: cols}, () => Array(rows).fill(true))};
+        return {left, base, cell, cols, rows, cells: Array.from({length: cols}, (_, c) => Array.from({length: rows}, (_, row) => row < rows - 1 || (c > 0 && c < cols - 1)))};
       }
       function buildingHit(x, y) {
         if (!building) return false;
@@ -400,8 +400,14 @@
         for (let c = 0; c < b.cols; c++) for (let row = 0; row < b.rows; row++) {
           if (!b.cells[c][row]) continue;
           const x = b.left + c * b.cell, y = b.base - (row + 1) * b.cell;
-          ctx.fillStyle = "#85898e"; ctx.fillRect(x, y, b.cell + 0.2, b.cell + 0.2);
-          if (c % 3 !== 2 && (row === 1 || row === 2)) {
+          ctx.fillStyle = "#85898e";
+          ctx.beginPath();
+          ctx.moveTo(x, y + b.cell);
+          ctx.lineTo(x, y + (c === 0 && row === 2 ? b.cell : 0));
+          ctx.lineTo(x + b.cell, y + (c === b.cols - 1 && row === 2 ? b.cell : 0));
+          ctx.lineTo(x + b.cell, y + b.cell);
+          ctx.closePath(); ctx.fill();
+          if (c > 0 && c < b.cols - 1 && c % 3 !== 2 && (row === 1 || row === 2)) {
             ctx.fillStyle = "#202a33";
             const left = c % 3 === 0 ? b.cell * 0.22 : 0;
             const right = c % 3 === 1 ? b.cell * 0.22 : 0;

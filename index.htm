@@ -382,7 +382,7 @@
           const u = (i + 0.5) / n;
           return base - cell * (2.5 + 1.5 * Math.min(1, u * 5, (1-u)*5));
         });
-        return {left, base, cell, width, dx, tops};
+        return {left, base, cell, width, dx, tops, color: Math.random() < 0.2 ? "#c94b4b" : "#85898e"};
       }
       function buildingHit(x, y) {
         if (!building) return false;
@@ -409,7 +409,7 @@
         for (let i = 0; i < b.tops.length; i++) ctx.lineTo(b.left + (i+0.5)*b.dx, b.tops[i]);
         ctx.lineTo(b.left+b.width, b.base);
         ctx.closePath();
-        ctx.fillStyle = "#85898e"; ctx.fill(); ctx.clip();
+        ctx.fillStyle = b.color; ctx.fill(); ctx.clip();
         ctx.fillStyle = "#202a33";
         for (let i=0;i<3;i++) ctx.fillRect(b.left+b.width*(0.13+i*0.26), b.base-b.cell*2.7, b.width*0.20, b.cell*1.8);
         ctx.restore();

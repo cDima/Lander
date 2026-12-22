@@ -382,7 +382,7 @@
           const u = (i + 0.5) / n;
           return base - cell * (2.5 + 1.5 * Math.min(1, u * 5, (1-u)*5));
         });
-        return {left, base, cell, width, dx, tops, color: Math.random() < 0.2 ? "#c94b4b" : "#85898e"};
+        return {left, base, cell, width, dx, tops, color: Math.random() < 0.4 ? "#c94b4b" : "#85898e"};
       }
       function buildingHit(x, y) {
         if (!building) return false;

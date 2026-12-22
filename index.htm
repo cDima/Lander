@@ -98,6 +98,7 @@
       let W, H;
       let terrain = [];
       let building = null;
+      let lastHouseWasRed = false;
       let lander = null;
       let message = null;
       let paused = false;
@@ -382,7 +383,9 @@
           const u = (i + 0.5) / n;
           return base - cell * (2.5 + 1.5 * Math.min(1, u * 5, (1-u)*5));
         });
-        return {left, base, cell, width, dx, tops, color: Math.random() < 0.25 ? "#c94b4b" : "#85898e"};
+        const isRed = !lastHouseWasRed && Math.random() < 1/3;
+        lastHouseWasRed = isRed;
+        return {left, base, cell, width, dx, tops, color: isRed ? "#c94b4b" : "#85898e"};
       }
       function buildingHit(x, y) {
         if (!building) return false;

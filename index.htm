@@ -368,10 +368,10 @@
         missile = { x: lander.x, y: lander.y + 17 };
       }
       function generateBuilding() {
-        if (Math.random() >= 0.4) return null;
+        if (Math.random() >= 0.6) return null;
         const width = Math.min(88, W * 0.18);
         const x = W * (Math.random() < 0.5 ? rand(0.13, 0.32) : rand(0.68, 0.87));
-        const cols = 8, rows = 7, cell = width / cols;
+        const cols = 8, rows = 4, cell = width / cols;
         const left = x - width / 2;
         const base = Math.min(...Array.from({length: cols}, (_, i) => getTerrainY(terrain, left + (i + 0.5) * cell)));
         return {left, base, cell, cols, rows, cells: Array.from({length: cols}, () => Array(rows).fill(true))};
@@ -401,8 +401,13 @@
           if (!b.cells[c][row]) continue;
           const x = b.left + c * b.cell, y = b.base - (row + 1) * b.cell;
           ctx.fillStyle = "#85898e"; ctx.fillRect(x, y, b.cell + 0.2, b.cell + 0.2);
-          if (c % 2 === 1 && row % 2 === 1) {
-            ctx.fillStyle = "#202a33"; ctx.fillRect(x + b.cell * 0.12, y + b.cell * 0.12, b.cell * 0.76, b.cell * 0.76);
+          if (c % 3 !== 2 && (row === 1 || row === 2)) {
+            ctx.fillStyle = "#202a33";
+            const left = c % 3 === 0 ? b.cell * 0.22 : 0;
+            const right = c % 3 === 1 ? b.cell * 0.22 : 0;
+            const top = row === 2 ? b.cell * 0.12 : 0;
+            const bottom = row === 1 ? b.cell * 0.12 : 0;
+            ctx.fillRect(x + left, y + top, b.cell - left - right + 0.2, b.cell - top - bottom + 0.2);
           }
         }
         ctx.restore();

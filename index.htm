@@ -369,53 +369,49 @@
       }
       function generateBuilding() {
         if (Math.random() >= 0.6) return null;
+        const step = W / (terrain.length - 1);
         const width = Math.min(88, W * 0.18);
         const x = W * (Math.random() < 0.5 ? rand(0.13, 0.32) : rand(0.68, 0.87));
-        const cols = 8, rows = 4, cell = width / cols;
-        const left = x - width / 2;
-        const base = Math.min(...Array.from({length: cols}, (_, i) => getTerrainY(terrain, left + (i + 0.5) * cell)));
-        return {left, base, cell, cols, rows, cells: Array.from({length: cols}, (_, c) => Array.from({length: rows}, (_, row) => row < rows - 1 || (c > 0 && c < cols - 1)))};
+        const left = x - width / 2, right = x + width / 2;
+        const base = getTerrainY(terrain, x);
+        const lo = Math.max(0, Math.floor(left / step) - 1);
+        const hi = Math.min(terrain.length - 1, Math.ceil(right / step) + 1);
+        for (let i = lo; i <= hi; i++) terrain[i].yf = base / H;
+        const cell = width / 8, n = Math.ceil(width / 1.5), dx = width / n;
+        const tops = Array.from({length:n}, (_, i) => {
+          const u = (i + 0.5) / n;
+          return base - cell * (2.5 + 1.5 * Math.min(1, u * 5, (1-u)*5));
+        });
+        return {left, base, cell, width, dx, tops};
       }
       function buildingHit(x, y) {
         if (!building) return false;
-        const b = building, c = Math.floor((x - b.left) / b.cell), row = Math.floor((b.base - y) / b.cell);
-        return c >= 0 && c < b.cols && row >= 0 && row < b.rows && b.cells[c][row];
+        const b = building, i = Math.floor((x - b.left) / b.dx);
+        return i >= 0 && i < b.tops.length && y >= b.tops[i] && y < b.base;
       }
       function damageBuilding(x, y, radius) {
         if (!building) return;
         const b = building;
-        for (let c = 0; c < b.cols; c++) for (let row = 0; row < b.rows; row++) {
-          const cx = b.left + (c + 0.5) * b.cell, cy = b.base - (row + 0.5) * b.cell;
-          if (Math.hypot(cx - x, cy - y) <= radius + b.cell * 0.5) b.cells[c][row] = false;
-        }
-        // Unsupported blocks collapse without flying debris.
-        for (let c = 0; c < b.cols; c++) for (let row = 1; row < b.rows; row++) {
-          if (!b.cells[c][row - 1]) b.cells[c][row] = false;
+        for (let i = 0; i < b.tops.length; i++) {
+          const cx = b.left + (i + 0.5) * b.dx;
+          const d = Math.abs(cx - x) / radius;
+          if (d >= 1) continue;
+          const cut = y + radius * Math.sqrt(1-d*d) * rand(0.82, 1.12);
+          b.tops[i] = Math.min(b.base, Math.max(b.tops[i], cut));
         }
       }
       function drawBuilding() {
         if (!building) return;
         const b = building;
         ctx.save(); ctx.shadowBlur = 0;
-        for (let c = 0; c < b.cols; c++) for (let row = 0; row < b.rows; row++) {
-          if (!b.cells[c][row]) continue;
-          const x = b.left + c * b.cell, y = b.base - (row + 1) * b.cell;
-          ctx.fillStyle = "#85898e";
-          ctx.beginPath();
-          ctx.moveTo(x, y + b.cell);
-          ctx.lineTo(x, y + (c === 0 && row === 2 ? b.cell : 0));
-          ctx.lineTo(x + b.cell, y + (c === b.cols - 1 && row === 2 ? b.cell : 0));
-          ctx.lineTo(x + b.cell, y + b.cell);
-          ctx.closePath(); ctx.fill();
-          if (c > 0 && c < b.cols - 1 && c % 3 !== 2 && (row === 1 || row === 2)) {
-            ctx.fillStyle = "#202a33";
-            const left = c % 3 === 0 ? b.cell * 0.22 : 0;
-            const right = c % 3 === 1 ? b.cell * 0.22 : 0;
-            const top = row === 2 ? b.cell * 0.12 : 0;
-            const bottom = row === 1 ? b.cell * 0.12 : 0;
-            ctx.fillRect(x + left, y + top, b.cell - left - right + 0.2, b.cell - top - bottom + 0.2);
-          }
-        }
+        ctx.beginPath();
+        ctx.moveTo(b.left, b.base);
+        for (let i = 0; i < b.tops.length; i++) ctx.lineTo(b.left + (i+0.5)*b.dx, b.tops[i]);
+        ctx.lineTo(b.left+b.width, b.base);
+        ctx.closePath();
+        ctx.fillStyle = "#85898e"; ctx.fill(); ctx.clip();
+        ctx.fillStyle = "#202a33";
+        for (let i=0;i<3;i++) ctx.fillRect(b.left+b.width*(0.13+i*0.26), b.base-b.cell*2.7, b.width*0.20, b.cell*1.8);
         ctx.restore();
       }
       function updateMissile() {

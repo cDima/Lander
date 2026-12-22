@@ -97,6 +97,7 @@
       // --- State & Variables
       let W, H;
       let terrain = [];
+      let building = null;
       let lander = null;
       let message = null;
       let paused = false;
@@ -305,6 +306,7 @@
       function startNewLevel() {
         missile = null; blast = null; boostFrames = 0; sabotageCount = 0;
         terrain = generateTerrain();
+        building = generateBuilding();
         resetLander();
         shards = [];
         message = null;
@@ -365,10 +367,59 @@
         if (overlay.style.display !== "none" || paused || missile || !lander?.alive || lander.landed) return;
         missile = { x: lander.x, y: lander.y + 17 };
       }
+      function generateBuilding() {
+        if (Math.random() >= 0.4) return null;
+        const width = Math.min(88, W * 0.18);
+        const x = W * (Math.random() < 0.5 ? rand(0.13, 0.32) : rand(0.68, 0.87));
+        const cols = 8, rows = 7, cell = width / cols;
+        const left = x - width / 2;
+        const base = Math.min(...Array.from({length: cols}, (_, i) => getTerrainY(terrain, left + (i + 0.5) * cell)));
+        return {left, base, cell, cols, rows, cells: Array.from({length: cols}, () => Array(rows).fill(true))};
+      }
+      function buildingHit(x, y) {
+        if (!building) return false;
+        const b = building, c = Math.floor((x - b.left) / b.cell), row = Math.floor((b.base - y) / b.cell);
+        return c >= 0 && c < b.cols && row >= 0 && row < b.rows && b.cells[c][row];
+      }
+      function damageBuilding(x, y, radius) {
+        if (!building) return;
+        const b = building;
+        for (let c = 0; c < b.cols; c++) for (let row = 0; row < b.rows; row++) {
+          const cx = b.left + (c + 0.5) * b.cell, cy = b.base - (row + 0.5) * b.cell;
+          if (Math.hypot(cx - x, cy - y) <= radius + b.cell * 0.5) b.cells[c][row] = false;
+        }
+        // Unsupported blocks collapse without flying debris.
+        for (let c = 0; c < b.cols; c++) for (let row = 1; row < b.rows; row++) {
+          if (!b.cells[c][row - 1]) b.cells[c][row] = false;
+        }
+      }
+      function drawBuilding() {
+        if (!building) return;
+        const b = building;
+        ctx.save(); ctx.shadowBlur = 0;
+        for (let c = 0; c < b.cols; c++) for (let row = 0; row < b.rows; row++) {
+          if (!b.cells[c][row]) continue;
+          const x = b.left + c * b.cell, y = b.base - (row + 1) * b.cell;
+          ctx.fillStyle = "#85898e"; ctx.fillRect(x, y, b.cell + 0.2, b.cell + 0.2);
+          if (c % 2 === 1 && row % 2 === 1) {
+            ctx.fillStyle = "#202a33"; ctx.fillRect(x + b.cell * 0.12, y + b.cell * 0.12, b.cell * 0.76, b.cell * 0.76);
+          }
+        }
+        ctx.restore();
+      }
       function updateMissile() {
         if (blast && --blast.ttl <= 0) blast = null;
         if (!missile) return;
+        const oldY = missile.y;
         missile.y += Math.max(3, H / 150);
+        for (let y = oldY; y <= missile.y; y += 1) {
+          if (buildingHit(missile.x, y)) {
+            damageBuilding(missile.x, y, Math.max(15, building.cell * 2));
+            blast = {x: missile.x, y, ttl: 30};
+            missile = null;
+            return;
+          }
+        }
         if (missile.y < getTerrainY(terrain, missile.x)) return;
         const step = W / (terrain.length - 1);
         const radius = Math.max(26, step * 3);
@@ -567,7 +618,8 @@
           const px = lander.x + lx * Math.cos(lander.angle) - ly * Math.sin(lander.angle);
           const py = lander.y + lx * Math.sin(lander.angle) + ly * Math.cos(lander.angle);
           const gy = getTerrainY(terrain, clamp(px, 0, W));
-          return { px, py, gy, impact: py >= gy };
+          const onBuilding = buildingHit(px, py);
+          return { px, py, gy, onBuilding, impact: py >= gy || onBuilding };
         };
 
         const pts = [checkPoint(0, 16), checkPoint(-12, 12), checkPoint(12, 12)];
@@ -581,7 +633,7 @@
           const angleDiff = normalizeAngle(lander.angle - slope);
           const okAngle = Math.abs(angleDiff) <= SAFE_ANGLE;
 
-          if (okVy && okVx && okAngle) {
+          if (!p.onBuilding && okVy && okVx && okAngle) {
             lander.landed = true;
             lander.alive = true;
             lander.y -= (p.py - p.gy) + 0.5;
@@ -590,9 +642,10 @@
           } else {
             lander.alive = false;
             lander.landed = false;
-            lander.y -= (p.py - p.gy) + 0.5;
+            if (!p.onBuilding) lander.y -= (p.py - p.gy) + 0.5;
             explodeAt(lander.x, lander.y, lander.vx, lander.vy);
-            breakTerrain(clamp(p.px, 0, W), p.gy, lander.vx, lander.vy);
+            if (p.onBuilding) damageBuilding(p.px, p.py, Math.max(12, Math.min(35, 12 + Math.hypot(lander.vx, lander.vy) * 5)));
+            else breakTerrain(clamp(p.px, 0, W), p.gy, lander.vx, lander.vy);
             const why = (!okVy || !okVx) ? "Too fast." : "Not level.";
             showMessage(`${crashLines[(Math.random() * crashLines.length) | 0]} (${why})`, "Tap screen or press R to retry");
           }
@@ -665,6 +718,7 @@
         ctx.imageSmoothingEnabled = false;
         clear();
         drawTerrain();
+        drawBuilding();
         drawMissile();
         drawShards();
         if (lander) drawLander();
